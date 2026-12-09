@@ -3145,7 +3145,6 @@ dependencies = [
  "bytes",
  "comemo",
  "dirs",
- "ecow",
  "flate2",
  "reqwest",
  "thiserror 2.0.21",
