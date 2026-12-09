@@ -1,10 +1,10 @@
-use typst::ecow::eco_format;
 use std::{
     borrow::Cow,
     collections::HashMap,
     path::{Path, PathBuf},
     sync::Arc,
 };
+use typst::ecow::eco_format;
 use typst::{
     diag::{FileError, FileResult},
     foundations::Bytes,

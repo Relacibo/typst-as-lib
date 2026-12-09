@@ -1090,8 +1090,8 @@ mod tests {
     use super::*;
     use crate::diagnostic::SourceDiagnostics;
     use crate::time::FixedTimeProvider;
-    use typst::ecow::EcoVec;
     use std::sync::Arc;
+    use typst::ecow::EcoVec;
     use typst::layout::FrameItem;
     use typst::syntax::Span;
     use typst_layout::PagedDocument;

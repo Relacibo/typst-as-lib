@@ -36,9 +36,9 @@ use std::collections::HashMap;
 use std::fmt;
 use std::ops::{Deref, Range};
 
-use typst::ecow::{EcoString, EcoVec, eco_format};
 use typst::World;
 use typst::diag::{Severity, SourceDiagnostic};
+use typst::ecow::{EcoString, EcoVec, eco_format};
 use typst::syntax::{DiagSpan, DiagSpanKind, FileId, Source, VirtualRoot};
 
 /// Typst diagnostics together with the [`Source`]s their spans point into.
