@@ -7,7 +7,7 @@ use std::{
 };
 
 use binstall_tar::Archive;
-use ecow::eco_format;
+use typst::ecow::eco_format;
 use flate2::read::GzDecoder;
 use typst::{
     diag::{FileError, FileResult, PackageError},

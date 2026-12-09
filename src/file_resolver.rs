@@ -1,4 +1,4 @@
-use ecow::eco_format;
+use typst::ecow::eco_format;
 use std::{
     borrow::Cow,
     collections::HashMap,

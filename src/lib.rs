@@ -1046,7 +1046,7 @@ pub enum TypstAsLibError {
     HintedString(HintedString),
     /// Other unspecified errors.
     #[error("Unspecified: {0}!")]
-    Unspecified(ecow::EcoString),
+    Unspecified(typst::ecow::EcoString),
 }
 
 impl From<HintedString> for TypstAsLibError {
@@ -1055,8 +1055,8 @@ impl From<HintedString> for TypstAsLibError {
     }
 }
 
-impl From<ecow::EcoString> for TypstAsLibError {
-    fn from(value: ecow::EcoString) -> Self {
+impl From<typst::ecow::EcoString> for TypstAsLibError {
+    fn from(value: typst::ecow::EcoString) -> Self {
         TypstAsLibError::Unspecified(value)
     }
 }
@@ -1090,7 +1090,7 @@ mod tests {
     use super::*;
     use crate::diagnostic::SourceDiagnostics;
     use crate::time::FixedTimeProvider;
-    use ecow::EcoVec;
+    use typst::ecow::EcoVec;
     use std::sync::Arc;
     use typst::layout::FrameItem;
     use typst::syntax::Span;
