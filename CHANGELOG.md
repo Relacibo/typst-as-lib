@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.18.1] - 2026-12-24
+
+- Fixed a panic when an invalid entry path (one that escapes the root or contains a backslash) is passed to `compile`, `compile_with_input` or `with_world`. They now return `TypstAsLibError::TypstFile`; for `world_builder`, the error is returned by `TypstWorldBuilder::build` (fixes https://github.com/Relacibo/typst-as-lib/issues/71).
+- Added `IntoFileId::try_into_file_id`, a fallible variant of `into_file_id`. It has a default implementation, so existing implementations of the trait keep compiling.
+- Documented that `main_file`, `with_static_source_file_resolver` and `with_static_file_resolver` panic on invalid path strings.
+
 ## [0.18.0] - 2026-11-17
 
 - **Breaking:** `TypstAsLibError::TypstSource` now carries `diagnostic::SourceDiagnostics` instead of a raw `EcoVec<SourceDiagnostic>`. Its `Display` is a human-readable report with file/line/column locations, traceback and hints; locations can also be resolved individually via `SourceDiagnostics::location`, without a world. The raw diagnostics stay accessible through `Deref<Target = [SourceDiagnostic]>`. `SourceDiagnostics::new` is public, so users of `with_world` can wrap warnings the same way. The `From<EcoVec<SourceDiagnostic>>` impl for `TypstAsLibError` was removed. (https://github.com/Relacibo/typst-as-lib/pull/53 by lukas-loering, fixes https://github.com/Relacibo/typst-as-lib/issues/19)
