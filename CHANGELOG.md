@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.18.1] - Unreleased
+## [0.18.1] - 2026-12-24
 
 - Fixed a panic when an invalid entry path (one that escapes the root or contains a backslash) is passed to `compile`, `compile_with_input` or `with_world`. They now return `TypstAsLibError::TypstFile`; for `world_builder`, the error is returned by `TypstWorldBuilder::build` (fixes https://github.com/Relacibo/typst-as-lib/issues/71).
 - Added `IntoFileId::try_into_file_id`, a fallible variant of `into_file_id`. It has a default implementation, so existing implementations of the trait keep compiling.
