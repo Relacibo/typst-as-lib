@@ -115,7 +115,7 @@ pub struct TypstTemplateMainFile {
 impl<T> TypstEngine<T> {
     fn do_compile<Doc>(
         &self,
-        main_source_id: FileId,
+        main_source_id: FileResult<FileId>,
         inputs: Option<Dict>,
     ) -> Warned<Result<Doc, TypstAsLibError>>
     where
@@ -256,7 +256,7 @@ impl TypstEngine<TypstTemplateCollection> {
         D: Into<Dict>,
         Doc: Output,
     {
-        self.do_compile(main_source_id.into_file_id(), Some(inputs.into()))
+        self.do_compile(main_source_id.try_into_file_id(), Some(inputs.into()))
     }
 
     /// Compiles a Typst document without input data.
@@ -268,7 +268,7 @@ impl TypstEngine<TypstTemplateCollection> {
         F: IntoFileId,
         Doc: Output,
     {
-        self.do_compile(main_source_id.into_file_id(), None)
+        self.do_compile(main_source_id.try_into_file_id(), None)
     }
 
     /// Returns a [`TypstWorldBuilder`] for constructing a [`TypstWorld`] bound to a specific file.
@@ -296,7 +296,7 @@ impl TypstEngine<TypstTemplateCollection> {
     where
         I: IntoFileId,
     {
-        TypstWorldBuilder::new(self, main_source_id.into_file_id())
+        TypstWorldBuilder::new(self, main_source_id.try_into_file_id())
     }
 
     /// Execute a closure with a [`TypstWorld`] for a specific file,
@@ -371,7 +371,7 @@ impl TypstEngine<TypstTemplateMainFile> {
         Doc: Output,
     {
         let TypstTemplateMainFile { source_id } = self.template;
-        self.do_compile(source_id, Some(inputs.into()))
+        self.do_compile(Ok(source_id), Some(inputs.into()))
     }
 
     /// Compiles the main file without input data.
@@ -383,7 +383,7 @@ impl TypstEngine<TypstTemplateMainFile> {
         Doc: Output,
     {
         let TypstTemplateMainFile { source_id } = self.template;
-        self.do_compile(source_id, None)
+        self.do_compile(Ok(source_id), None)
     }
 
     /// Returns a [`TypstWorldBuilder`] using the engine's pre-configured main file.
@@ -406,7 +406,7 @@ impl TypstEngine<TypstTemplateMainFile> {
     /// ```
     pub fn world_builder(&self) -> TypstWorldBuilder<'_, TypstTemplateMainFile> {
         let TypstTemplateMainFile { source_id } = self.template;
-        TypstWorldBuilder::new(self, source_id)
+        TypstWorldBuilder::new(self, Ok(source_id))
     }
 
     /// Execute a closure with a [`TypstWorld`] using the engine's pre-configured main file,
@@ -485,6 +485,12 @@ impl TypstTemplateEngineBuilder<TypstTemplateCollection> {
     ///
     /// let doc: PagedDocument = engine.compile().output.expect("Compilation failed");
     /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if a path string is not a valid virtual path, i.e. if it escapes
+    /// the root or contains a backslash. For untrusted paths, create the
+    /// [`FileId`] with [`IntoFileId::try_into_file_id`] and pass that instead.
     ///
     /// See also: [small_example.rs](https://github.com/Relacibo/typst-as-lib/blob/main/examples/small_example.rs)
     pub fn main_file<S: IntoSource>(
@@ -624,6 +630,12 @@ impl<T> TypstTemplateEngineBuilder<T> {
     /// let doc: PagedDocument = engine.compile("main.typ").output.expect("Compilation failed");
     /// ```
     ///
+    /// # Panics
+    ///
+    /// Panics if a path string is not a valid virtual path, i.e. if it escapes
+    /// the root or contains a backslash. For untrusted paths, create the
+    /// [`FileId`] with [`IntoFileId::try_into_file_id`] and pass that instead.
+    ///
     /// See also: [resolve_static.rs](https://github.com/Relacibo/typst-as-lib/blob/main/examples/resolve_static.rs)
     pub fn with_static_source_file_resolver<IS, S>(self, sources: IS) -> Self
     where
@@ -649,6 +661,12 @@ impl<T> TypstTemplateEngineBuilder<T> {
     ///     .with_static_file_resolver([("logo.png", LOGO)])
     ///     .build();
     /// ```
+    ///
+    /// # Panics
+    ///
+    /// Panics if a path string is not a valid virtual path, i.e. if it escapes
+    /// the root or contains a backslash. For untrusted paths, create the
+    /// [`FileId`] with [`IntoFileId::try_into_file_id`] and pass that instead.
     ///
     /// See also: [resolve_static.rs](https://github.com/Relacibo/typst-as-lib/blob/main/examples/resolve_static.rs)
     pub fn with_static_file_resolver<IB, F, B>(self, binaries: IB) -> Self
@@ -950,13 +968,14 @@ impl typst::World for TypstWorld<'_> {
 /// or [`with_fixed_time`](Self::with_fixed_time) optionally, then [`build`](Self::build) to get the world.
 pub struct TypstWorldBuilder<'a, T> {
     engine: &'a TypstEngine<T>,
-    main_source_id: FileId,
+    /// An invalid path is reported by [`build`](Self::build).
+    main_source_id: FileResult<FileId>,
     inputs: Option<Dict>,
     now_override: Option<SystemTime>,
 }
 
 impl<'a, T> TypstWorldBuilder<'a, T> {
-    fn new(engine: &'a TypstEngine<T>, main_source_id: FileId) -> Self {
+    fn new(engine: &'a TypstEngine<T>, main_source_id: FileResult<FileId>) -> Self {
         Self {
             engine,
             main_source_id,
@@ -998,8 +1017,10 @@ impl<'a, T> TypstWorldBuilder<'a, T> {
         self
     }
 
-    /// Builds the [`TypstWorld`]. Returns an error if input injection fails.
+    /// Builds the [`TypstWorld`]. Returns an error if the main file path is
+    /// invalid or if input injection fails.
     pub fn build(self) -> Result<TypstWorld<'a>, TypstAsLibError> {
+        let main_source_id = self.main_source_id?;
         let library = if let Some(inputs) = self.inputs {
             Cow::Owned(self.engine.create_injected_library(inputs)?)
         } else {
@@ -1011,7 +1032,7 @@ impl<'a, T> TypstWorldBuilder<'a, T> {
             .unwrap_or_else(|| self.engine.time_provider.now());
 
         Ok(TypstWorld {
-            main_source_id: self.main_source_id,
+            main_source_id,
             library,
             now: system_time_to_datetime(now),
             file_resolvers: &self.engine.file_resolvers,
@@ -1093,7 +1114,7 @@ mod tests {
     use std::sync::Arc;
     use typst::ecow::EcoVec;
     use typst::layout::FrameItem;
-    use typst::syntax::Span;
+    use typst::syntax::{Span, package::PackageSpec};
     use typst_layout::PagedDocument;
 
     /// Fixed instant as seconds since the Unix epoch.
@@ -1124,6 +1145,47 @@ mod tests {
             .fonts([FONT])
             .time_provider(provider)
             .build()
+    }
+
+    fn assert_invalid_path<T>(result: Result<T, TypstAsLibError>, path: &str) {
+        match result {
+            Err(TypstAsLibError::TypstFile(FileError::Other(Some(msg)))) => {
+                assert!(msg.contains(&format!("{path:?}")), "{msg}");
+            }
+            Err(err) => panic!("unexpected error for {path:?}: {err}"),
+            Ok(_) => panic!("expected an error for {path:?}"),
+        }
+    }
+
+    #[test]
+    fn invalid_entry_path_returns_error() {
+        // Regression test for https://github.com/Relacibo/typst-as-lib/issues/71
+        let engine = TypstEngine::builder()
+            .with_static_source_file_resolver([("main.typ", "Hello")])
+            .build();
+        let package: PackageSpec = "@preview/example:0.1.0".parse().unwrap();
+
+        for path in ["../x.typ", "/../x.typ", "a/../../x.typ", "a\\b.typ"] {
+            assert_invalid_path(engine.compile::<_, PagedDocument>(path).output, path);
+            assert_invalid_path(
+                engine
+                    .compile_with_input::<_, _, PagedDocument>(path, Dict::new())
+                    .output,
+                path,
+            );
+            assert_invalid_path(
+                engine
+                    .compile::<_, PagedDocument>((package.clone(), path))
+                    .output,
+                path,
+            );
+            assert_invalid_path(engine.world_builder(path).build(), path);
+            assert_invalid_path(engine.with_world(path, |_| ()), path);
+        }
+
+        // The engine stays usable and valid paths still compile.
+        let doc: PagedDocument = engine.compile("main.typ").output.unwrap();
+        assert_eq!(doc.pages().len(), 1);
     }
 
     #[test]
