@@ -3139,7 +3139,7 @@ dependencies = [
 
 [[package]]
 name = "typst-as-lib"
-version = "0.18.0"
+version = "0.18.1"
 dependencies = [
  "binstall-tar",
  "bytes",
